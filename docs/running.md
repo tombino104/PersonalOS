@@ -43,6 +43,16 @@ Open the `https://<machine>.<tailnet>.ts.net` address it prints. If saving setti
 
 If the app was off at the chosen time, a reminder up to three hours late is still sent, later ones are skipped.
 
+## Quote of the day notification
+
+With the Daily quote plugin on, Settings > Plugins has an optional morning notification (08:00 by default, you can change it). It goes to every device where notifications are on, once a day, with the same quote shown on Home. The server only tells the device "send the quote": that one word is encrypted for the device, as the web push standard requires, and the quote itself is picked on the device, in your language. A device that switched notifications on before this feature needs to open Personal OS once to be ready; it does so by itself.
+
+## Working offline
+
+Once Personal OS has been opened online, it opens without a connection too. The pages you have looked at show the last data they had, and the questionnaire can be filled in: ticks, the reflection and the mood are kept on the device and sent, in order, as soon as the connection is back (a banner at the top says so). To have today's questionnaire ready, the app opens today's report in the background when you are online, as if you had opened the questionnaire. Everything else (settings, backups, journal, calendar and so on) still needs a connection to be changed.
+
+The copy of your data lives in the browser storage of each device and is erased when you sign out. If a change waits so long that its day can no longer be edited (only today and yesterday can), the server refuses it and the banner tells you.
+
 ## Backups
 
 Everything lives in the data folder, so a backup is a copy of it. The app also does it for you: a backup is made every day (at a time you choose, 03:00 by default; if the device was off, as soon as it is on again; the last 7 are kept) in `data/backups`. **Settings > Account > Backups** lets you make one now and download it, or restore from a saved backup or an uploaded `.zip`. Before a restore the app backs up the current state first. Backups never contain the setup code.

@@ -260,6 +260,8 @@ def test_settings_roundtrip_and_validation(client):
         "report_time": "20:00",
         "reminder_enabled": False,
         "reminder_time": "21:00",
+        "quote_enabled": False,
+        "quote_time": "08:00",
         "home_period": "week",
         "home_areas": "all",
         "theme": None,

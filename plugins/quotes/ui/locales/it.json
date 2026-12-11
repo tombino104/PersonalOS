@@ -1,5 +1,9 @@
 {
   "name": "Frase del giorno",
-  "description": "Una frase famosa sotto la data in Home, una al giorno. Non crea mai punti.",
-  "title": "Frase del giorno"
+  "description": "Una frase famosa sotto la data in Home, una al giorno, con una notifica mattutina facoltativa. Non crea mai punti.",
+  "title": "Frase del giorno",
+  "notify.title": "Notifica",
+  "notify.enable": "Invia la frase del giorno ai miei dispositivi",
+  "notify.time": "Orario",
+  "notify.note": "Una notifica al giorno, con la stessa frase che vedi in Home. Arriva su ogni dispositivo con le notifiche attive: attivale da Impostazioni > Attività > Promemoria serale, oppure qui. Le notifiche non sono mai legate al tuo punteggio."
 }

@@ -5,6 +5,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Added
+- Offline: once opened online, the app opens without a connection. Pages show the last data they had, and the questionnaire (ticks, reflection and the mood block) can be filled in offline: the changes are kept on the device and sent in order when the connection is back, with a banner that says so. Today's report is opened in the background while you are online so it is ready. The copy of your data stays in the browser, is never stored for sensitive pages (login status, backups, export, tokens, photo) and is erased on sign out. The service worker now also precaches the app files and fonts on install. Plugins can opt in with `pluginRequest(..., { queue: true })`.
+- Daily quote: an optional morning notification with the quote of the day (Settings > Plugins > Daily quote). It follows the same rules as the evening reminder (once a day, up to three hours late, never tied to your score). The quote is picked on the device, so the language follows the app. The push message now carries a small encrypted payload (RFC 8291), only for this notification: devices keep sending their keys, and one that subscribed earlier registers its keys the next time the app is opened.
+
+### Changed
+- The evening reminder switch in Settings reflects the device and the reminder together, so a device that only receives the quote shows the reminder as off.
+
 ## [0.31.7] - 2026-11-04
 
 ### Fixed

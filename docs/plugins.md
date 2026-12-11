@@ -147,7 +147,7 @@ export default {
 
 - A questionnaire block receives `day` and `editable`; a report section receives `day`; pages and widgets receive nothing.
 - Import core helpers with the `$core` alias: `import { pluginRequest } from '$core/lib/api.js'`, `import { t } from '$core/lib/i18n.svelte.js'`.
-- `pluginRequest(id, method, path, body)` calls your backend routes.
+- `pluginRequest(id, method, path, body)` calls your backend routes. A `PUT` or `DELETE` that must also work offline (a questionnaire block, for instance) can pass `{ queue: true }` as a fifth argument: without a connection it is kept on the device and sent later, in order, and the call resolves with `{ queued: true }`. Add `echo: true` if a `GET` of the same path returns the same fields as the body, so the page shows the change meanwhile. Only use it for writes that are safe to send twice.
 - Texts: put `ui/locales/en.json` (and other languages) next to `index.js`; they become `t('plugin.<id>.<key>')`. English is the source language. `name` and `description` keys translate the plugin's own name and description.
 - Entry labels can be translated with the key `entry.<entryId>`.
 

@@ -2,11 +2,12 @@
   "id": "quotes",
   "name": "Daily quote",
   "version": "0.1.0",
-  "description": "A famous quote under the date on Home, one a day. It never creates points.",
+  "description": "A famous quote under the date on Home, one a day, with an optional morning notification. It never creates points.",
   "core_api": "1.x",
   "permissions": ["ui_panel"],
   "adds": {
-    "widgets": ["daily"]
+    "widgets": ["daily"],
+    "settings": true
   },
   "listens": [],
   "emits": []

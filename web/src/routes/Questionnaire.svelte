@@ -9,6 +9,7 @@
   import { navigate, router } from '../lib/router.svelte.js';
   import { displayName } from '../lib/profile.svelte.js';
   import { questionnaireBlocks } from '../lib/plugins.svelte.js';
+  import { connection } from '../lib/connection.svelte.js';
 
   let status = $state('loading');
   let report = $state(null);
@@ -108,7 +109,7 @@
   {#if status === 'loading'}
     <p class="lede" aria-live="polite">{t('common.loading')}</p>
   {:else if status === 'error'}
-    <p class="error" role="alert">{t('error.generic')}</p>
+    <p class="error" role="alert">{connection.offline ? t('offline.questionnaire') : t('error.generic')}</p>
   {:else if status === 'locked'}
     <header>
       <div class="eyebrow">{t('questionnaire.eyebrow')}</div>

@@ -2,7 +2,15 @@
   import { onMount } from 'svelte';
   import { api } from '../lib/api.js';
   import { t } from '../lib/i18n.svelte.js';
-  import { blocker, currentSubscription, disableDevice, enableDevice, supported, syncText } from '../lib/reminder.js';
+  import {
+    blocker,
+    currentSubscription,
+    disableDevice,
+    enableDevice,
+    refreshSubscription,
+    supported,
+    syncText,
+  } from '../lib/reminder.js';
 
   const available = supported();
   const blocked = blocker();
@@ -13,12 +21,17 @@
   let failure = $state('');
 
   onMount(async () => {
+    let enabled = false;
     try {
-      at = (await api.settings()).reminder_time;
+      const current = await api.settings();
+      at = current.reminder_time;
+      enabled = current.reminder_enabled;
     } catch {
     }
     if (!available) return;
-    on = Boolean(await currentSubscription());
+    const subscription = await currentSubscription();
+    if (subscription) refreshSubscription(subscription);
+    on = Boolean(subscription) && enabled;
     if (on) syncText();
   });
 

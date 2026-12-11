@@ -12,10 +12,21 @@ from .errors import ApiError
 router = APIRouter(prefix="/push")
 
 
+class Keys(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    p256dh: str
+    auth: str
+
+
 class Endpoint(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     endpoint: str
+
+
+class Subscription(Endpoint):
+    keys: Keys | None = None
 
 
 @router.get("")
@@ -25,12 +36,15 @@ def status(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
 
 @router.post("/subscriptions", status_code=201)
 def subscribe(
-    body: Endpoint, conn: sqlite3.Connection = Depends(get_conn), now: datetime = Depends(get_now)
+    body: Subscription, conn: sqlite3.Connection = Depends(get_conn), now: datetime = Depends(get_now)
 ) -> dict:
+    keys = (body.keys.p256dh, body.keys.auth) if body.keys else None
     try:
-        push.subscribe(conn, body.endpoint, now)
+        push.subscribe(conn, body.endpoint, now, keys)
     except push.InvalidEndpoint as error:
         raise ApiError(422, "invalid_endpoint", str(error)) from None
+    except push.InvalidKeys as error:
+        raise ApiError(422, "invalid_keys", str(error)) from None
     return {"devices": push.device_count(conn)}
 
 

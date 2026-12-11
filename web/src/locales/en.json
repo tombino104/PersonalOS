@@ -222,6 +222,13 @@
   "nav.settings": "Settings",
   "nav.stella": "Star",
 
+  "offline.banner": "You are offline. What you tick is kept on this device and sent when you are back online.",
+  "offline.dismiss": "Dismiss",
+  "offline.failed": "{count} saved change could not be sent because its day is already closed.",
+  "offline.pending": "Waiting to be sent: {count}.",
+  "offline.questionnaire": "The questionnaire is not saved on this device yet. Open Personal OS once while online and it will be ready offline.",
+  "offline.syncing": "Back online. Sending your changes…",
+
   "onboarding.account.body": "One person, one account. Choose a name and a password.",
   "onboarding.account.title": "Create your account",
   "onboarding.areas.body": "In each area you choose a few small habits of your own. Only a few, on purpose: a short list you can actually keep.",

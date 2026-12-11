@@ -244,8 +244,7 @@ def test_restoring_an_older_database_upgrades_its_schema(client, tmp_path):
     stored = client.post(BACKUPS).json()
     work = database_of(download(client, stored["name"]), tmp_path / "old.db")
     conn = sqlite3.connect(work)
-    newest = conn.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0]
-    conn.execute("DELETE FROM schema_migrations WHERE version = ?", (newest,))
+    conn.execute("DELETE FROM schema_migrations WHERE version = ?", ("0012_api_tokens",))
     conn.execute("DROP TABLE api_tokens")
     conn.commit()
     conn.close()

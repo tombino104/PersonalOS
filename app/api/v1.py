@@ -348,6 +348,8 @@ def get_settings(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
         "backup_time": backup.schedule(conn)["time"],
         "reminder_enabled": push.reminder(conn)["enabled"],
         "reminder_time": push.reminder(conn)["time"],
+        "quote_enabled": push.quote(conn)["enabled"],
+        "quote_time": push.quote(conn)["time"],
         "home_period": settings.get(conn, "home_period", "week"),
         "home_areas": settings.get(conn, "home_areas", "all"),
         "theme": settings.get(conn, "theme"),
@@ -395,6 +397,14 @@ def update_settings(body: SettingsUpdate, conn: sqlite3.Connection = Depends(get
         settings.put(conn, "reminder_time", changes["reminder_time"])
     if "reminder_enabled" in changes:
         settings.put(conn, "reminder_enabled", changes["reminder_enabled"])
+    if "quote_time" in changes:
+        try:
+            time.fromisoformat(changes["quote_time"])
+        except ValueError:
+            raise ApiError(422, "invalid_quote_time", "expected a time like 08:00") from None
+        settings.put(conn, "quote_time", changes["quote_time"])
+    if "quote_enabled" in changes:
+        settings.put(conn, "quote_enabled", changes["quote_enabled"])
     if "backup_auto" in changes:
         settings.put(conn, "backup_auto", changes["backup_auto"])
     if "dock" in changes:

@@ -1,6 +1,13 @@
 <script>
+  import { onMount } from 'svelte';
   import { i18n, t } from '$core/lib/i18n.svelte.js';
+  import { currentSubscription, supported } from '$core/lib/reminder.js';
+  import { syncQuotes } from './notify.js';
   import { QUOTES, localDay, quoteFor } from './quotes.js';
+
+  onMount(async () => {
+    if (supported() && (await currentSubscription())) syncQuotes(t('plugin.quotes.title'), i18n.lang);
+  });
 
   const quote = $derived(QUOTES[quoteFor(localDay())]);
   const text = $derived(i18n.lang === 'it' ? quote[2] : quote[1]);

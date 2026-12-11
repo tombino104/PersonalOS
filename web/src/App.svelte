@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import Grain from './components/Grain.svelte';
   import Dock from './components/Dock.svelte';
+  import OfflineBanner from './components/OfflineBanner.svelte';
   import Login from './routes/Login.svelte';
   import Onboarding from './routes/Onboarding.svelte';
   import Reset from './routes/Reset.svelte';
@@ -21,6 +22,7 @@
   import { syncAppearance } from './lib/appearance.js';
   import { loadProfile } from './lib/profile.svelte.js';
   import { loadDock } from './lib/dock.svelte.js';
+  import { prefetchToday, startSync } from './lib/sync.js';
 
   const pages = {
     '/': Home,
@@ -51,6 +53,8 @@
       syncAppearance();
       loadProfile();
       loadDock();
+      startSync();
+      prefetchToday();
     }
   });
 
@@ -65,6 +69,7 @@
 
 {#if session.status === 'authenticated'}
   <div class="page">
+    <OfflineBanner />
     {#if Page}
       {#key router.path + router.query.toString()}
         <Page />

@@ -1,4 +1,4 @@
-import { api, setUnauthorizedHandler } from './api.js';
+import { api, forgetOffline, setUnauthorizedHandler } from './api.js';
 
 export const session = $state({ status: 'loading', name: '', codeRequired: true });
 
@@ -42,5 +42,6 @@ export async function logout() {
     await api.logout();
   } catch {
   }
+  await forgetOffline().catch(() => {});
   await signedOut();
 }

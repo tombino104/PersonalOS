@@ -37,19 +37,35 @@ export async function currentSubscription() {
   return (await registration()).pushManager.getSubscription();
 }
 
-export async function syncText() {
+export async function writeCache(name, data) {
   if (!supported()) return;
   try {
     const scope = (await registration()).scope;
     const cache = await caches.open(CACHE);
-    const body = JSON.stringify({ title: t('reminder.notificationTitle'), body: t('reminder.notificationBody') });
-    await cache.put(new URL(TEXT_FILE, scope).href, new Response(body, { headers: { 'Content-Type': 'application/json' } }));
+    const body = JSON.stringify(data);
+    await cache.put(new URL(name, scope).href, new Response(body, { headers: { 'Content-Type': 'application/json' } }));
   } catch {
   }
 }
 
-export async function enableDevice() {
-  if ((await Notification.requestPermission()) !== 'granted') return 'denied';
+export async function syncText() {
+  await writeCache(TEXT_FILE, { title: t('reminder.notificationTitle'), body: t('reminder.notificationBody') });
+}
+
+export function subscriptionKeys(subscription) {
+  const keys = subscription.toJSON?.().keys;
+  return keys?.p256dh && keys?.auth ? { p256dh: keys.p256dh, auth: keys.auth } : undefined;
+}
+
+export async function refreshSubscription(subscription) {
+  try {
+    await api.pushSubscribe(subscription.endpoint, subscriptionKeys(subscription));
+  } catch {
+  }
+}
+
+export async function subscribeDevice() {
+  if ((await Notification.requestPermission()) !== 'granted') return false;
   const worker = await registration();
   let subscription = await worker.pushManager.getSubscription();
   if (!subscription) {
@@ -59,7 +75,12 @@ export async function enableDevice() {
       applicationServerKey: keyBytes(public_key),
     });
   }
-  await api.pushSubscribe(subscription.endpoint);
+  await api.pushSubscribe(subscription.endpoint, subscriptionKeys(subscription));
+  return true;
+}
+
+export async function enableDevice() {
+  if (!(await subscribeDevice())) return 'denied';
   await api.updateSettings({ reminder_enabled: true });
   await syncText();
   return 'granted';
@@ -71,5 +92,5 @@ export async function disableDevice() {
   const { endpoint } = subscription;
   await subscription.unsubscribe();
   const { devices } = await api.pushUnsubscribe(endpoint);
-  if (devices === 0) await api.updateSettings({ reminder_enabled: false });
+  if (devices === 0) await api.updateSettings({ reminder_enabled: false, quote_enabled: false });
 }

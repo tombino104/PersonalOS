@@ -22,10 +22,13 @@
 
   async function save() {
     try {
-      await pluginRequest('mood', 'PUT', `/entries/${day}`, {
-        value,
-        note: note === '' ? null : note,
-      });
+      await pluginRequest(
+        'mood',
+        'PUT',
+        `/entries/${day}`,
+        { value, note: note === '' ? null : note },
+        { queue: true, echo: true },
+      );
       saved = true;
       failed = false;
     } catch {

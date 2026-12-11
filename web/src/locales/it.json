@@ -222,6 +222,13 @@
   "nav.settings": "Impostazioni",
   "nav.stella": "Stella",
 
+  "offline.banner": "Sei offline. Quello che spunti resta su questo dispositivo e viene inviato appena torni online.",
+  "offline.dismiss": "Chiudi",
+  "offline.failed": "{count} modifica salvata non è stata inviata perché il giorno è già chiuso.",
+  "offline.pending": "In attesa di invio: {count}.",
+  "offline.questionnaire": "Il questionario non è ancora salvato su questo dispositivo. Apri Personal OS una volta mentre sei online e sarà pronto anche offline.",
+  "offline.syncing": "Di nuovo online. Invio le tue modifiche…",
+
   "onboarding.account.body": "Una persona, un account. Scegli un nome e una password.",
   "onboarding.account.title": "Crea il tuo account",
   "onboarding.areas.body": "In ogni ambito scegli poche piccole abitudini tue. Poche, di proposito: un elenco breve che puoi davvero mantenere.",

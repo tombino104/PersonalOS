@@ -73,7 +73,8 @@ More about running it (settings, password reset, command line): [docs/running.md
 - Light and dark theme, English and Italian
 - A dock you arrange yourself: up to seven pages, in the order you like
 - Backups and restore from Settings, export to CSV and JSON, a built-in guide
-- Installable on your phone like an app (PWA), with an optional evening reminder notification
+- Installable on your phone like an app (PWA), with an optional evening reminder notification and an optional morning quote notification
+- Works offline: pages keep their last data and the questionnaire can be filled in without a connection, then it syncs
 
 ## Develop
 

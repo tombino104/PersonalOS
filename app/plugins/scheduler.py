@@ -21,6 +21,10 @@ def tick(registry: Registry, now: datetime) -> list[dict]:
             push.run_reminder(conn, now)
         except Exception:
             logger.exception("the evening reminder failed")
+        try:
+            push.run_quote(conn, now, registry.is_active(conn, push.QUOTES_PLUGIN))
+        except Exception:
+            logger.exception("the quote notification failed")
     finally:
         conn.close()
     for item in expired:
