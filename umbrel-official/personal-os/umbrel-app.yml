@@ -2,7 +2,7 @@ manifestVersion: 1
 id: personal-os
 category: productivity
 name: Personal OS
-version: "0.31.7"
+version: "0.32.0"
 tagline: Discipline, without the dopamine tricks
 description: >-
   A free, self-hosted daily check-in for six areas of your life: physical, discipline, social, intellect, career and
@@ -24,6 +24,6 @@ path: ""
 defaultUsername: ""
 defaultPassword: ""
 releaseNotes: >-
-  Pressing Esc while writing a journal entry no longer throws the text away: the dialog stays open, and what you type is kept as a draft on this device.
+  Personal OS now works offline: once opened, it keeps your last data and you can fill in the questionnaire without a connection, then it syncs when you are back online. The daily quote plugin also gets an optional morning notification.
 submitter: tombino104
 submission: ""
