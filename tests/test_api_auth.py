@@ -138,31 +138,31 @@ def test_session_stops_working_after_expiry(client, clock):
 
 
 def test_change_password_flow(client):
-    with TestClient(app) as other:
-        assert other.post(LOGIN, json={"name": USER, "password": PASSWORD}).status_code == 200
+    other = TestClient(app)
+    assert other.post(LOGIN, json={"name": USER, "password": PASSWORD}).status_code == 200
 
-        wrong = client.post(
-            "/api/v1/auth/password",
-            json={"current_password": "not it at all", "new_password": "another long password"},
-        )
-        assert (wrong.status_code, wrong.json()["error"]["code"]) == (401, "invalid_credentials")
+    wrong = client.post(
+        "/api/v1/auth/password",
+        json={"current_password": "not it at all", "new_password": "another long password"},
+    )
+    assert (wrong.status_code, wrong.json()["error"]["code"]) == (401, "invalid_credentials")
 
-        weak = client.post(
-            "/api/v1/auth/password",
-            json={"current_password": PASSWORD, "new_password": "short"},
-        )
-        assert (weak.status_code, weak.json()["error"]["code"]) == (422, "weak_password")
+    weak = client.post(
+        "/api/v1/auth/password",
+        json={"current_password": PASSWORD, "new_password": "short"},
+    )
+    assert (weak.status_code, weak.json()["error"]["code"]) == (422, "weak_password")
 
-        ok = client.post(
-            "/api/v1/auth/password",
-            json={"current_password": PASSWORD, "new_password": "another long password"},
-        )
-        assert ok.status_code == 200
-        assert client.get("/api/v1/areas").status_code == 200
-        assert other.get("/api/v1/areas").status_code == 401
-        assert client.post(LOGIN, json={"name": USER, "password": PASSWORD}).status_code == 401
-        relog = client.post(LOGIN, json={"name": USER, "password": "another long password"})
-        assert relog.status_code == 200
+    ok = client.post(
+        "/api/v1/auth/password",
+        json={"current_password": PASSWORD, "new_password": "another long password"},
+    )
+    assert ok.status_code == 200
+    assert client.get("/api/v1/areas").status_code == 200
+    assert other.get("/api/v1/areas").status_code == 401
+    assert client.post(LOGIN, json={"name": USER, "password": PASSWORD}).status_code == 401
+    relog = client.post(LOGIN, json={"name": USER, "password": "another long password"})
+    assert relog.status_code == 200
 
 
 def test_foreign_origin_is_refused_on_writes_only(client):
