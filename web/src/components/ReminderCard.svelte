@@ -67,8 +67,9 @@
     failure = '';
     message = '';
     try {
-      await api.pushTest();
-      message = t('reminder.testSent');
+      const { sent, failed } = await api.pushTest();
+      if (sent > 0) message = t('reminder.testSent');
+      else failure = t('reminder.testFailed', { code: failed[0] ?? '' });
     } catch {
       failure = t('error.generic');
     }

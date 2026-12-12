@@ -355,6 +355,7 @@
   "reminder.note": "Ogni dispositivo si attiva separatamente. L'ora segue il tuo fuso orario e le impostazioni del giorno.",
   "reminder.test": "Invia una notifica di prova",
   "reminder.testSent": "Prova inviata. Dovrebbe arrivare tra pochi secondi.",
+  "reminder.testFailed": "La notifica non è stata accettata (codice {code}). Disattivala e riattivala su questo dispositivo, poi riprova.",
   "reminder.time": "Ora",
   "reminder.title": "Promemoria serale",
   "reminder.unsupported": "Questo browser non può mostrare notifiche qui. Servono un indirizzo sicuro (https), per esempio tramite Tailscale. Su iPhone aggiungi prima Personal OS alla schermata Home (iOS 16.4 o successivo) e aprilo da lì.",

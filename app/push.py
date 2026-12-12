@@ -181,29 +181,39 @@ def _post(endpoint: str, authorization: str, body: bytes | None = None) -> int:
         with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
             return response.status
     except urllib.error.HTTPError as error:
+        detail = error.read(200).decode("utf-8", "replace")
+        logger.warning("the push service answered %s for %s: %s", error.code, urlsplit(endpoint).netloc, detail)
         return error.code
 
 
-def send_all(conn: sqlite3.Connection, now: datetime, message: dict | None = None) -> int:
-    devices = conn.execute("SELECT endpoint, p256dh, auth FROM push_subscriptions").fetchall()
-    delivered = 0
-    for device in devices:
+NOT_REACHED = 0
+NO_KEYS = -1
+
+
+def send_each(conn: sqlite3.Connection, now: datetime, message: dict | None = None) -> list[int]:
+    results = []
+    for device in conn.execute("SELECT endpoint, p256dh, auth FROM push_subscriptions").fetchall():
         endpoint = device["endpoint"]
         body = None
         if message is not None:
             if device["p256dh"] is None or device["auth"] is None:
+                results.append(NO_KEYS)
                 continue
             body = encrypt(json.dumps(message).encode(), device["p256dh"], device["auth"])
         try:
             status = _post(endpoint, _authorization(conn, endpoint, now), body)
         except Exception:
             logger.exception("a push notification could not be sent")
+            results.append(NOT_REACHED)
             continue
         if status in (404, 410):
             unsubscribe(conn, endpoint)
-        elif 200 <= status < 300:
-            delivered += 1
-    return delivered
+        results.append(status)
+    return results
+
+
+def send_all(conn: sqlite3.Connection, now: datetime, message: dict | None = None) -> int:
+    return sum(1 for status in send_each(conn, now, message) if 200 <= status < 300)
 
 
 def reminder(conn: sqlite3.Connection) -> dict:

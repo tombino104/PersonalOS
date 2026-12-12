@@ -199,7 +199,7 @@ export const api = {
   pushStatus: () => request('GET', '/push'),
   pushSubscribe: (endpoint, keys) => request('POST', '/push/subscriptions', keys ? { endpoint, keys } : { endpoint }),
   pushUnsubscribe: (endpoint) => request('POST', '/push/subscriptions/remove', { endpoint }),
-  pushTest: () => request('POST', '/push/test'),
+  pushTest: (kind) => request('POST', '/push/test', kind ? { kind } : undefined),
   tokens: (plugin) => request('GET', `/tokens?plugin=${encodeURIComponent(plugin)}`),
   createToken: (name, plugin) => request('POST', '/tokens', { name, plugin }),
   revokeToken: (id) => request('DELETE', `/tokens/${id}`),

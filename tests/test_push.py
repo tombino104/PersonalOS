@@ -167,7 +167,7 @@ def test_the_api_stores_devices_and_settings(client, sent):
     assert status["devices"] == 0
     assert client.post("/api/v1/push/subscriptions", json={"endpoint": ENDPOINT}).json() == {"devices": 1}
     assert client.post("/api/v1/push/subscriptions", json={"endpoint": "http://x.test/a"}).status_code == 422
-    assert client.post("/api/v1/push/test").json() == {"sent": 1}
+    assert client.post("/api/v1/push/test").json() == {"sent": 1, "failed": []}
     assert client.post("/api/v1/push/subscriptions/remove", json={"endpoint": ENDPOINT}).json() == {"devices": 0}
 
 
@@ -354,3 +354,35 @@ def test_the_api_accepts_device_keys(client, sent):
     response = client.post("/api/v1/push/subscriptions", json=bad)
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "invalid_keys"
+
+
+def test_each_device_reports_what_the_push_service_answered(conn, monkeypatch):
+    statuses = {ENDPOINT: 403, ENDPOINT + "2": 201, ENDPOINT + "3": 0}
+
+    def fake(endpoint, authorization, body=None):
+        if statuses[endpoint] == 0:
+            raise OSError("unreachable")
+        return statuses[endpoint]
+
+    monkeypatch.setattr(push, "_post", fake)
+    for endpoint in statuses:
+        push.subscribe(conn, endpoint, utc(2026, 10, 20, 12))
+    assert push.send_each(conn, utc(2026, 10, 20, 12)) == [403, 201, push.NOT_REACHED]
+    assert push.send_each(conn, utc(2026, 10, 20, 12), {"kind": "quote"}) == [push.NO_KEYS] * 3
+
+
+def test_the_test_endpoint_tells_why_nothing_was_delivered(client, monkeypatch):
+    _, p256dh, auth = new_device()
+    keys = {"p256dh": p256dh, "auth": auth}
+    client.post("/api/v1/push/subscriptions", json={"endpoint": ENDPOINT, "keys": keys})
+    bodies = []
+
+    def fake(endpoint, authorization, body=None):
+        bodies.append(body)
+        return 403
+
+    monkeypatch.setattr(push, "_post", fake)
+    assert client.post("/api/v1/push/test").json() == {"sent": 0, "failed": [403]}
+    assert client.post("/api/v1/push/test", json={"kind": "quote"}).json() == {"sent": 0, "failed": [403]}
+    assert bodies[0] is None and bodies[1] is not None
+    assert client.post("/api/v1/push/test", json={"kind": "other"}).status_code == 422

@@ -1,5 +1,6 @@
 import sqlite3
 from datetime import datetime
+from typing import Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict
@@ -23,6 +24,12 @@ class Endpoint(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     endpoint: str
+
+
+class TestMessage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["reminder", "quote"] = "reminder"
 
 
 class Subscription(Endpoint):
@@ -55,5 +62,14 @@ def unsubscribe(body: Endpoint, conn: sqlite3.Connection = Depends(get_conn)) ->
 
 
 @router.post("/test")
-async def test(conn: sqlite3.Connection = Depends(get_conn), now: datetime = Depends(get_now)) -> dict:
-    return {"sent": await run_in_threadpool(push.send_all, conn, now)}
+async def test(
+    body: TestMessage | None = None,
+    conn: sqlite3.Connection = Depends(get_conn),
+    now: datetime = Depends(get_now),
+) -> dict:
+    message = {"kind": "quote"} if body and body.kind == "quote" else None
+    results = await run_in_threadpool(push.send_each, conn, now, message)
+    return {
+        "sent": sum(1 for status in results if 200 <= status < 300),
+        "failed": [status for status in results if not 200 <= status < 300],
+    }

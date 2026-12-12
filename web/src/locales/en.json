@@ -355,6 +355,7 @@
   "reminder.note": "Each device is switched on separately. The time follows your timezone and day settings.",
   "reminder.test": "Send a test notification",
   "reminder.testSent": "Test sent. It should arrive in a few seconds.",
+  "reminder.testFailed": "The notification was not accepted (code {code}). Switch it off and on again on this device, then retry.",
   "reminder.time": "Time",
   "reminder.title": "Evening reminder",
   "reminder.unsupported": "This browser cannot show notifications here. They need a secure (https) address, for example through Tailscale. On iPhone, add Personal OS to the Home Screen first (iOS 16.4 or later) and open it from there.",

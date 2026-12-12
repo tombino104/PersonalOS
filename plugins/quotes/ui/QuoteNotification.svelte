@@ -11,6 +11,7 @@
   let at = $state('08:00');
   let busy = $state(false);
   let failure = $state('');
+  let message = $state('');
 
   const title = () => t('plugin.quotes.title');
 
@@ -47,6 +48,18 @@
     busy = false;
   }
 
+  async function test() {
+    failure = '';
+    message = '';
+    try {
+      const { sent, failed } = await api.pushTest('quote');
+      if (sent > 0) message = t('reminder.testSent');
+      else failure = t('reminder.testFailed', { code: failed[0] ?? '' });
+    } catch {
+      failure = t('error.generic');
+    }
+  }
+
   async function saveTime() {
     failure = '';
     try {
@@ -68,9 +81,15 @@
       <label class="label" for="quote-time">{t('plugin.quotes.notify.time')}</label>
       <input id="quote-time" class="field" type="time" bind:value={at} onchange={saveTime} />
     </div>
+    {#if on}
+      <button class="btn test" type="button" onclick={test}>{t('reminder.test')}</button>
+    {/if}
     <p class="muted note">{t('plugin.quotes.notify.note')}</p>
   {:else}
     <p class="muted note">{t(`reminder.${blocked ?? 'unsupported'}`)}</p>
+  {/if}
+  {#if message}
+    <p class="muted note" role="status">{message}</p>
   {/if}
   {#if failure}
     <p class="error" role="alert">{failure}</p>
@@ -104,6 +123,10 @@
 
   .when-field {
     width: 160px;
+  }
+
+  .test {
+    margin-top: 16px;
   }
 
   .note {
