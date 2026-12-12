@@ -2,7 +2,7 @@ manifestVersion: 1
 id: tombino104-personal-os
 category: productivity
 name: Personal OS
-version: "0.32.1"
+version: "0.32.2"
 tagline: Discipline, without the dopamine tricks
 description: >-
   A free, self-hosted daily check-in for six areas of your life: physical, discipline, social, intellect, career and
@@ -28,5 +28,5 @@ gallery:
   - https://raw.githubusercontent.com/tombino104/tombino104-store/main/tombino104-personal-os/gallery/5-home-dark.png
 path: ""
 releaseNotes: >-
-  Notifications: the test button now says why a notification was refused, the daily quote notification can be tested, and switching it on sends one straight away.
+  Notifications are now sent with high urgency so they arrive while the app is closed, and there is a test button that sends one after 10 seconds so you can check it.
 submitter: tombino104
