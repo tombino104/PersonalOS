@@ -8,7 +8,7 @@ services:
       PROXY_AUTH_WHITELIST: "/apple-touch-icon.png,/icon-192.png,/icon-512.png,/icon-maskable-512.png,/favicon.svg"
 
   web:
-    image: ghcr.io/tombino104/personalos:0.32.0@sha256:da6be646bb958b8cb00cf3c63bd9ff9ba1b8d8c8d35aacb97986d13038bc4ad1
+    image: ghcr.io/tombino104/personalos:0.32.1@sha256:828ad1e56d0a5274496993c824018480c2b943a4b178709364002e8d2337407e
     restart: on-failure
     stop_grace_period: 1m
     environment:
