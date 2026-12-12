@@ -3,7 +3,7 @@ from datetime import date, datetime, time, timedelta, timezone
 
 from . import settings
 from .logical_day import DayRules, edit_deadline, logical_day
-from .scoring import Item, mean_score, score, tally, weekly_forced
+from .scoring import Item, mean_score, score, share, tally, weekly_forced
 
 
 class ReportClosed(Exception):
@@ -84,8 +84,15 @@ def _write_scores(conn: sqlite3.Connection, report_id: int, cascade: bool = True
     per_area: dict[int, list[Item]] = {
         row["id"]: [] for row in conn.execute("SELECT id FROM areas")
     }
+    extras: dict[int, list[int]] = {}
     for row in conn.execute(
-        "SELECT area_id, activity_id, weight_at_time, done, target_at_time "
+        "SELECT ca.completion_id, ca.area_id FROM completion_areas ca "
+        "JOIN completions c ON c.id = ca.completion_id WHERE c.report_id = ?",
+        (report_id,),
+    ):
+        extras.setdefault(row["completion_id"], []).append(row["area_id"])
+    for row in conn.execute(
+        "SELECT id, area_id, activity_id, weight_at_time, done, target_at_time "
         "FROM completions WHERE report_id = ?",
         (report_id,),
     ).fetchall():
@@ -93,7 +100,10 @@ def _write_scores(conn: sqlite3.Connection, report_id: int, cascade: bool = True
         if row["target_at_time"] is not None:
             progress = weekly_progress(conn, row["activity_id"], row["target_at_time"], day)
             optional = not progress["forced"]
-        per_area[row["area_id"]].append(Item(row["weight_at_time"], bool(row["done"]), optional))
+        areas = [row["area_id"], *extras.get(row["id"], [])]
+        part = share(row["weight_at_time"], len(areas))
+        for area_id in areas:
+            per_area[area_id].append(Item(part, bool(row["done"]), optional))
     conn.execute("DELETE FROM daily_scores WHERE report_id = ?", (report_id,))
     for area_id, items in per_area.items():
         maximum, obtained = tally(items)
@@ -110,6 +120,20 @@ def _write_scores(conn: sqlite3.Connection, report_id: int, cascade: bool = True
         ).fetchall()
         for item in later:
             _write_scores(conn, item["id"], cascade=False)
+
+
+def _snapshot_areas(conn: sqlite3.Connection, report_id: int) -> None:
+    conn.execute(
+        "DELETE FROM completion_areas WHERE completion_id IN "
+        "(SELECT id FROM completions WHERE report_id = ?)",
+        (report_id,),
+    )
+    conn.execute(
+        "INSERT INTO completion_areas (completion_id, area_id) "
+        "SELECT c.id, aa.area_id FROM completions c "
+        "JOIN activity_areas aa ON aa.activity_id = c.activity_id WHERE c.report_id = ?",
+        (report_id,),
+    )
 
 
 def open_report(
@@ -140,6 +164,7 @@ def open_report(
             "WHERE archived_at IS NULL AND (days & ?) != 0",
             (report_id, 1 << day.weekday()),
         )
+        _snapshot_areas(conn, report_id)
     return report_id
 
 
@@ -240,13 +265,21 @@ def report_detail(conn: sqlite3.Connection, report_id: int, now: datetime) -> di
     if row is None:
         raise ReportNotFound(f"report {report_id} not found")
     completions = conn.execute(
-        "SELECT c.activity_id, c.name_at_time, c.weight_at_time, c.done, c.target_at_time, a.slug, "
+        "SELECT c.id, c.activity_id, c.name_at_time, c.weight_at_time, c.done, c.target_at_time, a.slug, "
         "act.description "
         "FROM completions c JOIN areas a ON a.id = c.area_id "
         "JOIN activities act ON act.id = c.activity_id "
         "WHERE c.report_id = ? ORDER BY a.position, c.id",
         (report_id,),
     ).fetchall()
+    extras: dict[int, list[str]] = {}
+    for extra in conn.execute(
+        "SELECT ca.completion_id, a.slug FROM completion_areas ca "
+        "JOIN areas a ON a.id = ca.area_id JOIN completions c ON c.id = ca.completion_id "
+        "WHERE c.report_id = ? ORDER BY a.position",
+        (report_id,),
+    ):
+        extras.setdefault(extra["completion_id"], []).append(extra["slug"])
     scores = None
     if row["completed_at"] is not None:
         scores = [
@@ -273,6 +306,7 @@ def report_detail(conn: sqlite3.Connection, report_id: int, now: datetime) -> di
                 "description": c["description"],
                 "weight": c["weight_at_time"],
                 "area": c["slug"],
+                "areas": [c["slug"], *extras.get(c["id"], [])],
                 "done": bool(c["done"]),
                 "weekly": None
                 if c["target_at_time"] is None
@@ -345,6 +379,12 @@ def sync_draft(conn: sqlite3.Connection, report_id: int, now: datetime) -> None:
     bit = 1 << day.weekday()
     with conn:
         conn.execute(
+            "DELETE FROM completion_areas WHERE completion_id IN (SELECT id FROM completions "
+            "WHERE report_id = ? AND activity_id IN "
+            "(SELECT id FROM activities WHERE archived_at IS NOT NULL OR (days & ?) = 0))",
+            (report_id, bit),
+        )
+        conn.execute(
             "DELETE FROM completions WHERE report_id = ? AND activity_id IN "
             "(SELECT id FROM activities WHERE archived_at IS NOT NULL OR (days & ?) = 0)",
             (report_id, bit),
@@ -366,6 +406,7 @@ def sync_draft(conn: sqlite3.Connection, report_id: int, now: datetime) -> None:
             "(SELECT activity_id FROM completions WHERE report_id = ?)",
             (report_id, bit, report_id),
         )
+        _snapshot_areas(conn, report_id)
         if completed is not None:
             _write_scores(conn, report_id)
 

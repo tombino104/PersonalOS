@@ -26,6 +26,7 @@ _DOMAIN_ERRORS = [
     (reports.ReportClosed, 409, "report_closed"),
     (reports.ReportNotOpen, 409, "report_not_open"),
     (activities.InvalidDays, 422, "invalid_days"),
+    (activities.InvalidAreas, 422, "invalid_areas"),
     (activities.NotArchived, 409, "activity_not_archived"),
     (reports.FutureDay, 422, "future_day"),
     (review.InvalidWeek, 422, "invalid_week"),

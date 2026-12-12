@@ -18,6 +18,10 @@ class UnknownArea(ValueError):
     pass
 
 
+class InvalidAreas(ValueError):
+    pass
+
+
 class InvalidDays(ValueError):
     pass
 
@@ -50,10 +54,37 @@ def _area_id(conn: sqlite3.Connection, slug: str) -> int:
     return row["id"]
 
 
-def _as_dict(row) -> dict:
+def _area_ids(conn: sqlite3.Connection, slugs: list[str]) -> list[int]:
+    if not slugs or len(set(slugs)) != len(slugs) or len(slugs) > 6:
+        raise InvalidAreas("areas must be a non-empty list of different areas")
+    return [_area_id(conn, slug) for slug in slugs]
+
+
+def _extras(conn: sqlite3.Connection) -> dict[int, list[str]]:
+    result: dict[int, list[str]] = {}
+    for row in conn.execute(
+        "SELECT aa.activity_id, a.slug FROM activity_areas aa "
+        "JOIN areas a ON a.id = aa.area_id ORDER BY a.position"
+    ):
+        result.setdefault(row["activity_id"], []).append(row["slug"])
+    return result
+
+
+def _store_areas(conn: sqlite3.Connection, activity_id: int, slugs: list[str]) -> int:
+    ids = _area_ids(conn, slugs)
+    conn.execute("DELETE FROM activity_areas WHERE activity_id = ?", (activity_id,))
+    conn.executemany(
+        "INSERT INTO activity_areas (activity_id, area_id) VALUES (?, ?)",
+        [(activity_id, area_id) for area_id in ids[1:]],
+    )
+    return ids[0]
+
+
+def _as_dict(row, extras: dict[int, list[str]]) -> dict:
     return {
         "id": row["id"],
         "area": row["area"],
+        "areas": [row["area"], *extras.get(row["id"], [])],
         "name": row["name"],
         "description": row["description"],
         "weight": row["weight"],
@@ -71,7 +102,7 @@ def get(conn: sqlite3.Connection, activity_id: int) -> dict:
     ).fetchone()
     if row is None:
         raise ActivityNotFound(f"activity {activity_id} not found")
-    return _as_dict(row)
+    return _as_dict(row, _extras(conn))
 
 
 def list_activities(conn: sqlite3.Connection, include_archived: bool = False) -> list[dict]:
@@ -79,12 +110,13 @@ def list_activities(conn: sqlite3.Connection, include_archived: bool = False) ->
     if not include_archived:
         where += " AND act.archived_at IS NULL"
     rows = conn.execute(f"{_SELECT}{where} ORDER BY a.position, act.id").fetchall()
-    return [_as_dict(r) for r in rows]
+    extras = _extras(conn)
+    return [_as_dict(r, extras) for r in rows]
 
 
 def create(
     conn: sqlite3.Connection,
-    area_slug: str,
+    area_slugs: str | list[str],
     name: str,
     weight: int,
     now: datetime,
@@ -92,14 +124,17 @@ def create(
     description: str | None = None,
     times_per_week: int | None = None,
 ) -> dict:
-    area_id = _area_id(conn, area_slug)
+    if isinstance(area_slugs, str):
+        area_slugs = [area_slugs]
+    area_ids = _area_ids(conn, area_slugs)
     mask = ALL_DAYS if days is None else days_to_mask(days)
     with conn:
         cursor = conn.execute(
             "INSERT INTO activities (area_id, name, description, weight, days, times_per_week, created_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (area_id, name, description or None, weight, mask, times_per_week or None, _iso(now)),
+            (area_ids[0], name, description or None, weight, mask, times_per_week or None, _iso(now)),
         )
+        _store_areas(conn, cursor.lastrowid, area_slugs)
     return get(conn, cursor.lastrowid)
 
 
@@ -110,9 +145,9 @@ def update(conn: sqlite3.Connection, activity_id: int, changes: dict, now: datet
     if "name" in changes:
         assignments.append("name = ?")
         params.append(changes["name"])
-    if "area" in changes:
-        assignments.append("area_id = ?")
-        params.append(_area_id(conn, changes["area"]))
+    new_areas = changes.get("areas") or ([changes["area"]] if "area" in changes else None)
+    if new_areas is not None:
+        _area_ids(conn, new_areas)
     if "weight" in changes:
         assignments.append("weight = ?")
         params.append(changes["weight"])
@@ -131,8 +166,11 @@ def update(conn: sqlite3.Connection, activity_id: int, changes: dict, now: datet
             params.append(current["archived_at"] or _iso(now))
         else:
             params.append(None)
-    if assignments:
+    if assignments or new_areas is not None:
         with conn:
+            if new_areas is not None:
+                assignments.append("area_id = ?")
+                params.append(_store_areas(conn, activity_id, new_areas))
             conn.execute(
                 f"UPDATE activities SET {', '.join(assignments)} WHERE id = ?",
                 (*params, activity_id),
@@ -149,6 +187,7 @@ def delete(conn: sqlite3.Connection, activity_id: int, now: datetime) -> dict:
     ).fetchone()
     with conn:
         if used is None:
+            conn.execute("DELETE FROM activity_areas WHERE activity_id = ?", (activity_id,))
             conn.execute("DELETE FROM activities WHERE id = ?", (activity_id,))
         else:
             conn.execute("UPDATE activities SET deleted_at = ? WHERE id = ?", (_iso(now), activity_id))
@@ -157,8 +196,11 @@ def delete(conn: sqlite3.Connection, activity_id: int, now: datetime) -> dict:
 
 def warnings(conn: sqlite3.Connection) -> list[dict]:
     rows = conn.execute(
-        "SELECT a.slug, COUNT(*) AS n FROM activities act "
-        "JOIN areas a ON a.id = act.area_id WHERE act.archived_at IS NULL "
+        "SELECT a.slug, COUNT(*) AS n FROM ("
+        "SELECT id AS activity_id, area_id FROM activities WHERE archived_at IS NULL AND deleted_at IS NULL "
+        "UNION ALL SELECT aa.activity_id, aa.area_id FROM activity_areas aa "
+        "JOIN activities act ON act.id = aa.activity_id WHERE act.archived_at IS NULL AND act.deleted_at IS NULL"
+        ") items JOIN areas a ON a.id = items.area_id "
         "GROUP BY a.id HAVING n > ? ORDER BY a.position",
         (SOFT_LIMIT_PER_AREA,),
     ).fetchall()

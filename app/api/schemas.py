@@ -10,10 +10,14 @@ TimesPerWeek = Annotated[int, Field(ge=0, le=7)]
 Days = Annotated[list[Annotated[int, Field(ge=0, le=6)]], Field(min_length=1, max_length=7)]
 
 
+Areas = Annotated[list[str], Field(min_length=1, max_length=6)]
+
+
 class ActivityCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    area: str
+    area: str | None = None
+    areas: Areas | None = None
     name: ActivityName
     description: Description | None = None
     weight: Weight
@@ -25,6 +29,7 @@ class ActivityUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     area: str | None = None
+    areas: Areas | None = None
     name: ActivityName | None = None
     description: Description | None = None
     weight: Weight | None = None

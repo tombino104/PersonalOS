@@ -167,6 +167,9 @@
                 {#if task.description}
                   <span class="note">{task.description}</span>
                 {/if}
+                {#if task.areas?.length > 1}
+                  <span class="note">{t('questionnaire.alsoCounts', { areas: task.areas.slice(1).map((item) => t(`area.${item}`)).join(', ') })}</span>
+                {/if}
                 {#if task.weekly}
                   <span class="note">
                     {t(task.weekly.forced && !task.done ? 'questionnaire.weeklyToday' : 'questionnaire.weekly', {

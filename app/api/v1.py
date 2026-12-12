@@ -152,8 +152,11 @@ def create_activity(
     conn: sqlite3.Connection = Depends(get_conn),
     now: datetime = Depends(get_now),
 ) -> dict:
+    chosen = body.areas or ([body.area] if body.area else None)
+    if chosen is None:
+        raise ApiError(422, "validation_error", "an area is required")
     activity = activities.create(
-        conn, body.area, body.name, body.weight, now, body.days, body.description, body.times_per_week
+        conn, chosen, body.name, body.weight, now, body.days, body.description, body.times_per_week
     )
     _emit(request, background, "activity.created", {"activity": activity}, now)
     return {"activity": activity, "warnings": activities.warnings(conn)}

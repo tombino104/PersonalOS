@@ -114,6 +114,7 @@ export function completionsFor(state, day) {
       name: activity.name,
       weight: activity.weight,
       area: activity.area,
+      also: [...(activity.also ?? [])],
       target: activity.times_per_week ?? null,
       done: false,
     }));

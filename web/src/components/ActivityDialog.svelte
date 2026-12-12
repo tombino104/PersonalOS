@@ -12,6 +12,7 @@
   let name = $state(untrack(() => activity?.name ?? ''));
   let description = $state(untrack(() => activity?.description ?? ''));
   let chosenArea = $state(untrack(() => activity?.area ?? area));
+  let alsoAreas = $state(untrack(() => (activity?.areas ?? []).slice(1)));
   let weight = $state(untrack(() => activity?.weight ?? 2));
   let days = $state(untrack(() => activity?.days ?? [0, 1, 2, 3, 4, 5, 6]));
   let times = $state(untrack(() => activity?.times_per_week ?? 0));
@@ -24,6 +25,13 @@
     weight = idea.weight;
     times = idea.times;
     ideasOpen = false;
+  }
+
+  const others = $derived(AREAS.filter((item) => item !== chosenArea));
+  const shared = $derived(alsoAreas.filter((item) => item !== chosenArea));
+
+  function toggleArea(item) {
+    alsoAreas = alsoAreas.includes(item) ? alsoAreas.filter((area) => area !== item) : [...alsoAreas, item];
   }
 
   function toggleDay(index) {
@@ -47,9 +55,9 @@
     error = '';
     try {
       if (activity) {
-        await api.updateActivity(activity.id, { name: name.trim(), description: description.trim(), area: chosenArea, weight, days, times_per_week: times });
+        await api.updateActivity(activity.id, { name: name.trim(), description: description.trim(), areas: [chosenArea, ...shared], weight, days, times_per_week: times });
       } else {
-        await api.createActivity({ name: name.trim(), description: description.trim(), area: chosenArea, weight, days, times_per_week: times });
+        await api.createActivity({ name: name.trim(), description: description.trim(), areas: [chosenArea, ...shared], weight, days, times_per_week: times });
       }
       onsaved();
     } catch (failure) {
@@ -126,6 +134,21 @@
           <option value={item}>{t(`area.${item}`)}</option>
         {/each}
       </select>
+    </div>
+
+    <div>
+      <span class="label" id="activity-also-label">{t('activity.also')}</span>
+      <div class="chips also" role="group" aria-labelledby="activity-also-label">
+        {#each others as item (item)}
+          <button
+            class="chip"
+            class:on={shared.includes(item)}
+            type="button"
+            aria-pressed={shared.includes(item)}
+            onclick={() => toggleArea(item)}>{t(`area.${item}`)}</button>
+        {/each}
+      </div>
+      <p class="muted help">{shared.length > 0 ? t('activity.alsoSplit', { count: shared.length + 1 }) : t('activity.alsoHelp')}</p>
     </div>
 
     <div>
@@ -271,6 +294,16 @@
 
   .chip:hover {
     border-color: var(--ink);
+  }
+
+  .also {
+    margin-top: 0;
+  }
+
+  .chip.on {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--paper);
   }
 
   .days {

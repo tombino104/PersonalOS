@@ -65,7 +65,7 @@ More about running it (settings, password reset, command line): [docs/running.md
 
 ## Features
 
-- Six life areas, a few activities each, a relative score per area
+- Six life areas, a few activities each, a relative score per area; an activity can count for several areas, with its points split equally
 - An evening questionnaire, with optional days of the week per activity and an optional time before which it stays closed
 - Trends, a six-month heatmap, the "star" of the six areas, a review of any week, month or year (with the report of each day)
 - Habits by weekday, or with a goal of N times a week

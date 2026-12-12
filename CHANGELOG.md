@@ -5,6 +5,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-12
+
+### Added
+- Activities can count for more than one area (Settings > Activities, "Also counts for"). The activity keeps one main area, where it is listed, and its weight is split equally between all the areas it counts for: a weight 3 activity on two areas gives 1.5 points to each. Done or not, it counts the same in every area. Each report keeps the areas the activity had that day, so changing them later does not rewrite history. The export lists the other areas in an `also_areas` column, and the API accepts `areas` (a list, main area first) next to `area`.
+
 ## [0.32.2] - 2026-12-12
 
 ### Fixed

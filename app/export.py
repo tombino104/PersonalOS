@@ -23,7 +23,7 @@ SETTING_KEYS = (
 )
 README = """Personal OS export
 
-activities.csv     your activities (deleted ones are left out)
+activities.csv     your activities (deleted ones are left out; also_areas lists the other areas they count for)
 reports.csv        one row per recorded day, with the free line you wrote
 completions.csv    what you ticked each day, as it was that day
 scores.csv         the relative score of each area, for each completed day
@@ -73,7 +73,9 @@ def collect(conn: sqlite3.Connection, user_id: int) -> dict:
     activities = _rows(
         conn,
         "SELECT act.id, a.slug AS area, act.name, act.description, act.weight, act.days, "
-        "act.times_per_week, act.created_at, act.archived_at "
+        "act.times_per_week, act.created_at, act.archived_at, "
+        "(SELECT GROUP_CONCAT(slug, ';') FROM (SELECT ar.slug FROM activity_areas aa "
+        "JOIN areas ar ON ar.id = aa.area_id WHERE aa.activity_id = act.id ORDER BY ar.position)) AS also_areas "
         "FROM activities act JOIN areas a ON a.id = act.area_id "
         "WHERE act.deleted_at IS NULL ORDER BY a.position, act.id",
     )
@@ -87,7 +89,9 @@ def collect(conn: sqlite3.Connection, user_id: int) -> dict:
     completions = _rows(
         conn,
         "SELECT r.day, a.slug AS area, c.name_at_time AS activity, c.weight_at_time AS weight, "
-        "c.done, c.target_at_time AS times_per_week, r.completed_at IS NOT NULL AS report_completed "
+        "c.done, c.target_at_time AS times_per_week, r.completed_at IS NOT NULL AS report_completed, "
+        "(SELECT GROUP_CONCAT(slug, ';') FROM (SELECT ar.slug FROM completion_areas ca "
+        "JOIN areas ar ON ar.id = ca.area_id WHERE ca.completion_id = c.id ORDER BY ar.position)) AS also_areas "
         "FROM completions c JOIN reports r ON r.id = c.report_id JOIN areas a ON a.id = c.area_id "
         "WHERE r.user_id = ? ORDER BY r.day, a.position, c.id",
         (user_id,),
@@ -127,14 +131,14 @@ def build(conn: sqlite3.Connection, user_id: int, now: datetime) -> bytes:
         archive.writestr(
             "activities.csv",
             _csv(
-                ["id", "area", "name", "description", "weight", "days", "times_per_week", "created_at", "archived_at"],
+                ["id", "area", "name", "description", "weight", "days", "times_per_week", "created_at", "archived_at", "also_areas"],
                 data["activities"],
             ),
         )
         archive.writestr("reports.csv", _csv(["day", "completed_at", "reflection"], data["reports"]))
         archive.writestr(
             "completions.csv",
-            _csv(["day", "area", "activity", "weight", "done", "times_per_week", "report_completed"], data["completions"]),
+            _csv(["day", "area", "activity", "weight", "done", "times_per_week", "report_completed", "also_areas"], data["completions"]),
         )
         archive.writestr("scores.csv", _csv(["day", "area", "maximum", "obtained", "score"], data["scores"]))
         archive.writestr("weekly_notes.csv", _csv(["week_start", "note", "updated_at"], data["weekly_notes"]))

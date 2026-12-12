@@ -192,9 +192,10 @@ export function createDemoServer({ now = () => new Date(), version = 'demo', emp
   function scoresOf(report) {
     const counted = report.completions.filter((item) => item.done || !isOptional(report, item));
     return AREAS.map((area) => {
-      const items = counted.filter((item) => item.area === area.slug);
-      const maximum = items.reduce((sum, item) => sum + item.weight, 0);
-      const obtained = items.reduce((sum, item) => sum + (item.done ? item.weight : 0), 0);
+      const items = counted.filter((item) => item.area === area.slug || (item.also ?? []).includes(area.slug));
+      const part = (item) => item.weight / (1 + (item.also ?? []).length);
+      const maximum = items.reduce((sum, item) => sum + part(item), 0);
+      const obtained = Math.min(maximum, items.reduce((sum, item) => sum + (item.done ? part(item) : 0), 0));
       return { area: area.slug, maximum, obtained, score: score(maximum, obtained) };
     });
   }
@@ -216,6 +217,7 @@ export function createDemoServer({ now = () => new Date(), version = 'demo', emp
         description: state.activities.find((activity) => activity.id === item.activity_id)?.description ?? null,
         weight: item.weight,
         area: item.area,
+        areas: [item.area, ...(item.also ?? [])],
         done: item.done,
         weekly: item.target == null ? null : weeklyProgress(report, item),
       })),
@@ -248,7 +250,7 @@ export function createDemoServer({ now = () => new Date(), version = 'demo', emp
   function warnings() {
     return AREAS.map((area) => ({
       area: area.slug,
-      count: state.activities.filter((item) => item.area === area.slug && !item.archived_at).length,
+      count: state.activities.filter((item) => (item.area === area.slug || (item.also ?? []).includes(area.slug)) && !item.archived_at).length,
     }))
       .filter((entry) => entry.count > SOFT_LIMIT_PER_AREA)
       .map((entry) => ({
@@ -259,7 +261,11 @@ export function createDemoServer({ now = () => new Date(), version = 'demo', emp
       }));
   }
 
-  const publicActivity = (activity) => ({ ...activity, days: [...activity.days].sort() });
+  const publicActivity = ({ also = [], ...activity }) => ({
+    ...activity,
+    areas: [activity.area, ...also],
+    days: [...activity.days].sort(),
+  });
 
   function checkDays(days) {
     if (!Array.isArray(days) || days.length === 0 || new Set(days).size !== days.length) invalid();
@@ -294,6 +300,16 @@ export function createDemoServer({ now = () => new Date(), version = 'demo', emp
   function checkArea(slug) {
     if (!AREAS.some((area) => area.slug === slug)) refuse(422, 'unknown_area', `unknown area: ${slug}`);
     return slug;
+  }
+
+  function checkAreas(body) {
+    const slugs = body?.areas ?? (body?.area == null ? null : [body.area]);
+    if (!Array.isArray(slugs) || slugs.length === 0 || new Set(slugs).size !== slugs.length) {
+      refuse(422, 'invalid_areas', 'areas must be a non-empty list of different areas');
+    }
+    slugs.forEach(checkArea);
+    const order = new Map(AREAS.map((area) => [area.slug, area.position]));
+    return { area: slugs[0], also: slugs.slice(1).sort((a, b) => order.get(a) - order.get(b)) };
   }
 
   const active = (id) => Boolean(state.plugins[id]?.active);
@@ -437,7 +453,7 @@ export function createDemoServer({ now = () => new Date(), version = 'demo', emp
   protectedRoute('POST', '/activities', ({ body }) => {
     const activity = {
       id: state.nextActivityId++,
-      area: checkArea(body?.area),
+      ...checkAreas(body),
       name: checkName(body?.name),
       description: checkDescription(body?.description),
       times_per_week: checkTimes(body?.times_per_week),
@@ -460,7 +476,7 @@ export function createDemoServer({ now = () => new Date(), version = 'demo', emp
     if ('name' in changes) activity.name = checkName(changes.name);
     if ('description' in changes) activity.description = checkDescription(changes.description);
     if ('times_per_week' in changes) activity.times_per_week = checkTimes(changes.times_per_week);
-    if ('area' in changes) activity.area = checkArea(changes.area);
+    if ('area' in changes || 'areas' in changes) Object.assign(activity, checkAreas(changes));
     if ('weight' in changes) activity.weight = checkWeight(changes.weight);
     if ('days' in changes) activity.days = checkDays(changes.days);
     if ('archived' in changes) {
@@ -539,7 +555,7 @@ export function createDemoServer({ now = () => new Date(), version = 'demo', emp
     });
     for (const item of report.completions) {
       const activity = known.get(item.activity_id);
-      Object.assign(item, { name: activity.name, weight: activity.weight, area: activity.area, target: activity.times_per_week ?? null });
+      Object.assign(item, { name: activity.name, weight: activity.weight, area: activity.area, also: [...(activity.also ?? [])], target: activity.times_per_week ?? null });
     }
     const present = new Set(report.completions.map((item) => item.activity_id));
     report.completions.push(...completionsFor(state, report.day).filter((item) => !present.has(item.activity_id)));

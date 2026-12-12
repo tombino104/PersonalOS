@@ -68,7 +68,7 @@
         <div class="chips">
           {#each group.items as activity (activity.id)}
             <button class="chip" class:faded={activity.archived_at} title={activity.description ?? undefined} onclick={() => open(activity, group.area)}>
-              {activity.name}<b>{activity.archived_at ? t('settings.archivedTag') : t('settings.weightTag', { weight: activity.weight })}</b>{#if daysLabel(activity.days, locale())}<b>{daysLabel(activity.days, locale())}</b>{/if}{#if activity.times_per_week}<b>{t('settings.timesTag', { count: activity.times_per_week })}</b>{/if}
+              {activity.name}<b>{activity.archived_at ? t('settings.archivedTag') : t('settings.weightTag', { weight: activity.weight })}</b>{#if daysLabel(activity.days, locale())}<b>{daysLabel(activity.days, locale())}</b>{/if}{#if activity.times_per_week}<b>{t('settings.timesTag', { count: activity.times_per_week })}</b>{/if}{#if activity.areas?.length > 1}<b>+ {activity.areas.slice(1).map((item) => t(`area.${item}`)).join(', ')}</b>{/if}
             </button>
           {/each}
           <button class="chip dashed" onclick={() => open(null, group.area)}>{t('settings.add')}</button>

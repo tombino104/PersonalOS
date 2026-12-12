@@ -41,6 +41,23 @@ describe('demo server', () => {
     expect(call('POST', '/reports', { day: TODAY }).status).toBe(200);
   });
 
+  it('splits an activity between the areas it counts for', () => {
+    const { call } = demo();
+    for (const item of call('GET', '/activities').data.activities) call('PATCH', `/activities/${item.id}`, { archived: true });
+    const made = call('POST', '/activities', { areas: ['social', 'physical'], name: 'Run with a friend', weight: 3 });
+    expect(made.status).toBe(201);
+    expect(made.data.activity.areas).toEqual(['social', 'physical']);
+    const opened = call('POST', '/reports', { day: TODAY }).data;
+    const item = opened.completions.find((entry) => entry.activity_id === made.data.activity.id);
+    expect(item.areas).toEqual(['social', 'physical']);
+    call('PUT', `/reports/${TODAY}/completions/${item.activity_id}`, { done: true });
+    const scores = call('POST', `/reports/${TODAY}/complete`).data.scores;
+    expect(scores.find((entry) => entry.area === 'social')).toMatchObject({ maximum: 1.5, obtained: 1.5, score: 100 });
+    expect(scores.find((entry) => entry.area === 'physical')).toMatchObject({ maximum: 1.5, obtained: 1.5 });
+    expect(scores.find((entry) => entry.area === 'career').score).toBeNull();
+    expect(call('POST', '/activities', { areas: ['social', 'social'], name: 'X', weight: 1 }).status).toBe(422);
+  });
+
   it('leaves an area with nothing scheduled empty, not zero', () => {
     const { call } = demo();
     for (const item of call('GET', '/activities').data.activities) {
