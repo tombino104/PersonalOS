@@ -5,5 +5,6 @@
   "notify.title": "Notifica",
   "notify.enable": "Invia la frase del giorno ai miei dispositivi",
   "notify.time": "Orario",
-  "notify.note": "Una notifica al giorno, con la stessa frase che vedi in Home. Arriva su ogni dispositivo con le notifiche attive: attivale da Impostazioni > Attività > Promemoria serale, oppure qui. Le notifiche non sono mai legate al tuo punteggio."
+  "notify.note": "Una notifica al giorno, con la stessa frase che vedi in Home, all'orario indicato sopra (domani se è già passato). Quando la attivi ne arriva una subito, così vedi che funziona. Arriva su ogni dispositivo con le notifiche attive. Le notifiche non sono mai legate al tuo punteggio.",
+  "notify.testSent": "Prova inviata. Dovrebbe arrivare tra pochi secondi. Se non arriva, controlla che le notifiche siano consentite per Personal OS nelle impostazioni dell'iPhone."
 }

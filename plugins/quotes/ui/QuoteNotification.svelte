@@ -16,16 +16,18 @@
   const title = () => t('plugin.quotes.title');
 
   onMount(async () => {
+    let enabled = false;
     try {
       const current = await api.settings();
-      on = current.quote_enabled;
+      enabled = current.quote_enabled;
       at = current.quote_time;
     } catch {
     }
     if (!available) return;
     const subscription = await currentSubscription();
+    on = enabled && Boolean(subscription);
     if (subscription) refreshSubscription(subscription);
-    if (subscription && on) syncQuotes(title(), i18n.lang);
+    if (on) syncQuotes(title(), i18n.lang);
   });
 
   async function toggle() {
@@ -39,6 +41,7 @@
         await api.updateSettings({ quote_enabled: true });
         await syncQuotes(title(), i18n.lang);
         on = true;
+        await test();
       } else {
         failure = t('reminder.denied');
       }
@@ -53,7 +56,7 @@
     message = '';
     try {
       const { sent, failed } = await api.pushTest('quote');
-      if (sent > 0) message = t('reminder.testSent');
+      if (sent > 0) message = t('plugin.quotes.notify.testSent');
       else failure = t('reminder.testFailed', { code: failed[0] ?? '' });
     } catch {
       failure = t('error.generic');

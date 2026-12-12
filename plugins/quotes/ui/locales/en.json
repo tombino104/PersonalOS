@@ -5,5 +5,6 @@
   "notify.title": "Notification",
   "notify.enable": "Send the quote of the day to my devices",
   "notify.time": "Time",
-  "notify.note": "One notification a day, with the same quote you see on Home. It goes to every device where notifications are on: switch a device on under Settings > Activities > Evening reminder, or here. Notifications are never tied to your score."
+  "notify.note": "One notification a day, with the same quote you see on Home, at the time above (tomorrow if it has already passed). Switching it on sends one right away so you can see it works. It goes to every device where notifications are on. Notifications are never tied to your score.",
+  "notify.testSent": "Test sent. It should arrive in a few seconds. If it does not, check that notifications are allowed for Personal OS in the iPhone settings."
 }

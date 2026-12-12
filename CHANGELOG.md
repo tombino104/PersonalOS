@@ -9,6 +9,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ### Added
 - Notifications: the "Send a test notification" button now tells you when the push service refuses the message (with its error code) instead of always saying it was sent, and the same button is available under Settings > Plugins > Daily quote to test the quote notification. A refusal is also written to the app log.
+- Daily quote: switching the notification on now sends one straight away, so you can see it works or why it does not. A device shows the switch on only if it is itself registered for notifications.
 
 ## [0.32.0] - 2026-12-11
 
