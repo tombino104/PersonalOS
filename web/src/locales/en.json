@@ -355,6 +355,8 @@
   "reminder.note": "Each device is switched on separately. The time follows your timezone and day settings.",
   "reminder.test": "Send a test notification",
   "reminder.testSent": "Test sent. It should arrive in a few seconds.",
+  "reminder.testLater.button": "Send a test in 10 seconds",
+  "reminder.testLater": "Test scheduled. Close the app now: it should arrive in about {seconds} seconds even if the app is closed.",
   "reminder.testFailed": "The notification was not accepted (code {code}). Switch it off and on again on this device, then retry.",
   "reminder.time": "Time",
   "reminder.title": "Evening reminder",

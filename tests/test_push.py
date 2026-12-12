@@ -386,3 +386,37 @@ def test_the_test_endpoint_tells_why_nothing_was_delivered(client, monkeypatch):
     assert client.post("/api/v1/push/test", json={"kind": "quote"}).json() == {"sent": 0, "failed": [403]}
     assert bodies[0] is None and bodies[1] is not None
     assert client.post("/api/v1/push/test", json={"kind": "other"}).status_code == 422
+
+
+def test_a_delayed_test_is_sent_later_and_the_request_returns_at_once(client, monkeypatch):
+    _, p256dh, auth = new_device()
+    client.post("/api/v1/push/subscriptions", json={"endpoint": ENDPOINT, "keys": {"p256dh": p256dh, "auth": auth}})
+    waited, bodies = [], []
+    monkeypatch.setattr(push.time_module, "sleep", waited.append)
+    monkeypatch.setattr(push, "_post", lambda endpoint, authorization, body=None: bodies.append(body) or 201)
+    answer = client.post("/api/v1/push/test", json={"kind": "quote", "delay": 10})
+    assert answer.json() == {"scheduled": 10}
+    assert waited == [10] and len(bodies) == 1 and bodies[0] is not None
+    assert client.post("/api/v1/push/test", json={"delay": 600}).status_code == 422
+
+
+def test_pushes_ask_to_be_delivered_at_once():
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    seen = {}
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            seen["urgency"] = self.headers.get("Urgency")
+            self.send_response(201)
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    push._post(f"http://127.0.0.1:{server.server_port}/p", "vapid t=a.b.c, k=key")
+    server.shutdown()
+    assert seen["urgency"] == "high"

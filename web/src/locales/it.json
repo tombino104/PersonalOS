@@ -355,6 +355,8 @@
   "reminder.note": "Ogni dispositivo si attiva separatamente. L'ora segue il tuo fuso orario e le impostazioni del giorno.",
   "reminder.test": "Invia una notifica di prova",
   "reminder.testSent": "Prova inviata. Dovrebbe arrivare tra pochi secondi.",
+  "reminder.testLater.button": "Invia una prova tra 10 secondi",
+  "reminder.testLater": "Prova programmata. Chiudi subito l'app: dovrebbe arrivare tra circa {seconds} secondi anche con l'app chiusa.",
   "reminder.testFailed": "La notifica non è stata accettata (codice {code}). Disattivala e riattivala su questo dispositivo, poi riprova.",
   "reminder.time": "Ora",
   "reminder.title": "Promemoria serale",

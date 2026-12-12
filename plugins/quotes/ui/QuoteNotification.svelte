@@ -51,6 +51,17 @@
     busy = false;
   }
 
+  async function testLater() {
+    failure = '';
+    message = '';
+    try {
+      const { scheduled } = await api.pushTest('quote', 10);
+      message = t('reminder.testLater', { seconds: scheduled });
+    } catch {
+      failure = t('error.generic');
+    }
+  }
+
   async function test() {
     failure = '';
     message = '';
@@ -86,6 +97,7 @@
     </div>
     {#if on}
       <button class="btn test" type="button" onclick={test}>{t('reminder.test')}</button>
+      <button class="btn test" type="button" onclick={testLater}>{t('reminder.testLater.button')}</button>
     {/if}
     <p class="muted note">{t('plugin.quotes.notify.note')}</p>
   {:else}

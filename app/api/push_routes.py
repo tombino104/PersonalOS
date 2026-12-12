@@ -2,8 +2,8 @@ import sqlite3
 from datetime import datetime
 from typing import Literal
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel, ConfigDict
+from fastapi import APIRouter, BackgroundTasks, Depends
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
 from .. import push
@@ -30,6 +30,7 @@ class TestMessage(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     kind: Literal["reminder", "quote"] = "reminder"
+    delay: int = Field(0, ge=0, le=60)
 
 
 class Subscription(Endpoint):
@@ -63,11 +64,15 @@ def unsubscribe(body: Endpoint, conn: sqlite3.Connection = Depends(get_conn)) ->
 
 @router.post("/test")
 async def test(
+    background: BackgroundTasks,
     body: TestMessage | None = None,
     conn: sqlite3.Connection = Depends(get_conn),
     now: datetime = Depends(get_now),
 ) -> dict:
     message = {"kind": "quote"} if body and body.kind == "quote" else None
+    if body and body.delay:
+        background.add_task(push.send_later, body.delay, message)
+        return {"scheduled": body.delay}
     results = await run_in_threadpool(push.send_each, conn, now, message)
     return {
         "sent": sum(1 for status in results if 200 <= status < 300),

@@ -5,6 +5,7 @@ import logging
 import os
 import sqlite3
 import struct
+import time as time_module
 import urllib.error
 import urllib.request
 from datetime import datetime, time, timedelta, timezone
@@ -16,7 +17,7 @@ from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
-from . import reports, settings
+from . import config, db, reports, settings
 from .logical_day import logical_day
 
 logger = logging.getLogger("uvicorn.error")
@@ -171,7 +172,7 @@ def encrypt(
 
 
 def _post(endpoint: str, authorization: str, body: bytes | None = None) -> int:
-    headers = {"Authorization": authorization, "TTL": "7200", "Urgency": "normal"}
+    headers = {"Authorization": authorization, "TTL": "7200", "Urgency": "high"}
     if body:
         headers.update({"Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream"})
     request = urllib.request.Request(
@@ -210,6 +211,17 @@ def send_each(conn: sqlite3.Connection, now: datetime, message: dict | None = No
             unsubscribe(conn, endpoint)
         results.append(status)
     return results
+
+
+def send_later(delay: float, message: dict | None) -> None:
+    time_module.sleep(delay)
+    conn = db.connect(config.db_path())
+    try:
+        send_each(conn, datetime.now(timezone.utc), message)
+    except Exception:
+        logger.exception("the delayed test notification failed")
+    finally:
+        conn.close()
 
 
 def send_all(conn: sqlite3.Connection, now: datetime, message: dict | None = None) -> int:

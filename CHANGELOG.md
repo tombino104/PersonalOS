@@ -5,6 +5,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+## [0.32.2] - 2026-12-12
+
+### Fixed
+- Notifications: pushes are now sent with high urgency. With the normal level, iPhones could hold a notification back until the app was opened again.
+
+### Added
+- "Send a test in 10 seconds" next to the test button (evening reminder and daily quote): close the app after pressing it to check that notifications arrive while the app is closed.
+
 ## [0.32.1] - 2026-12-12
 
 ### Added
